@@ -44,3 +44,7 @@ class mhCbgAccountItem(scrapy.Item):
     jinyiPrice = scrapy.Field()
 
     linkAddr = scrapy.Field()#最终的账号连接地址
+    
+    # 简化版新增字段：存储原始数据
+    accountInfo = scrapy.Field()#账号详细信息（解密后的原始数据）
+    otherInfo = scrapy.Field()#其他信息（强壮、神速等）

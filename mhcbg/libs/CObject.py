@@ -8,7 +8,7 @@ class CObject(object):
 
     def __init__(self):
 
-        self.conn = pymysql.connect(host="localhost", user="root", password="root", db="mhcbg", port=3306)
+        self.conn = pymysql.connect(host="localhost", user="root", password="123456", db="mhcbg", port=3306)
 
         self.cur = self.conn.cursor()
 

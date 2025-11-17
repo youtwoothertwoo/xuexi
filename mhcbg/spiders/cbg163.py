@@ -10,15 +10,28 @@ class Cbg163Spider(scrapy.Spider):
     name = 'cbg163'
     allowed_domains = ['xyq.cbg.163.com']
     fileHandle = ""
+    
     def start_requests(self):
         print("start crawler", time.time())
         timeNowStr = time.localtime(time.time())
         filename = "log/crawlerLog_" + str(timeNowStr.tm_year) + "_" + str(timeNowStr.tm_mon) + "_" + str(timeNowStr.tm_mday) + ".log"
         self.fileHandle = open(filename, "a")
+        
+        # 使用Cookie进行认证 - 字符串形式（更简单）修改部分
+        cookie_string = 'return_url=; login_id=e2f19d8a-b3af-11f0-84d8-18a51b139dd5; _flow_group_v2=g57; _external_mark=direct; fingerprint=rwtvmghmg0lxd5yk; __session__=1; area_id=1; cbg_qrcode=v2.s.smKxANJ0R4dnb2ql1t8tj_7PA83IRw2C2R1Yj3Tw4wJ_b6Ed; NTES_YD_SESS=htvUYi9E3i_CR_dzkPFSjGJOUadoH8vV9bxcYhGlAU8rwsISwc4gjpQ205rmsnNrAo_0CqAdVKWwxgk5.029kG6Wry2DfJsFkVy6tbC06.Nx5UHFBxJMkCf6g2CkE9zGddeb7rpDSt4bBkLqc3PwVy8GOvrhL1rlpI_oxJRXHahW_xrRbiy1.5DoT83o.R1fTrtIvt7Lju4k8Y7KXL0u7E2yIqsTT43S84j2U1rmBRMEZ; NTES_YD_PASSPORT=9Qfrm7s.2eW8ouzEXeqF4ukGRcwZWUlDmoKcRNN3yzWRIBoZIK0.mFuCVnhbB26h_a1VE5_GX83hP8g0w6n79lZbBL7a9rKZuKV874bdf3kAlbJK2mEfNwNoR.KZCOsPla0XXTedyqZ8aOBIkVaM8fh4kecmaUGLwrJlrrhHDEFnLNu_2eOzWkUDdI9LyQFABa2OSwmoOrPGD5HsSKNPLSH1T; S_INFO=1761622782|0|0&60##|15167832187; P_INFO=15167832187|1761622782|0|cbg|00&99|zhj&1761226048&cbg#zhj&330300#10#0#0|&0|null|15167832187; sid=v2.s.R38a_nAnd_2gbCz0tYrX6nIhI2wfRaDLpMPY3SQxN0FlnvCN; trace_session_id=019A28E6-7FAF-6EAA-53CD-A056D066B8A4; last_login_roleid=00120251023212741_015902qbi6ly6b; login_user_nickname=%25E6%2597%25A0%25E5%2590%258D%25E5%25B0%2591%25E4%25BE%25A0; is_user_login=1; login_user_icon=10; login_user_roleid=00120251023212741_015902qbi6ly6b; login_user_level=0; login_user_urs=yd.bbdbb39012684df9b@163.com; login_user_school=None; new_msg_num=2; offsale_num=0; unpaid_order_num=0; unpaid_order_price_total=0.00; last_login_role_serverid=159; wallet_data=%7B%22is_locked%22%3A%20false%2C%20%22checking_balance%22%3A%200%2C%20%22balance%22%3A%200%2C%20%22is_pay_freeze%22%3A%20%220%22%2C%20%22free_balance%22%3A%200%7D; recommend_typeids=1,2,3,4; recommend_url=https://xyq.cbg.163.com/cgi-bin/query.py?act=recommend_search&recommend_type=1; last_login_serverid=159; remind_offsale=1; alert_msg_flag=1'
+        
+        # 将Cookie字符串转换为字典 修改部分
+        cookies = {}
+        for cookie in cookie_string.split(';'):
+            if '=' in cookie:
+                key, value = cookie.strip().split('=', 1)
+                cookies[key] = value
+        
+        
         nowPage = 1
         while nowPage <= 1:#如果是20页
             reqUrl = "https://recommd.xyq.cbg.163.com/cgi-bin/recommend.py?callback=Request.JSONP.request_map.request_0&_=1539830579182&level_min=109&level_max=109&expt_gongji=17&expt_fangyu=17&expt_fashu=17&expt_kangfa=17&bb_expt_gongji=17&bb_expt_fangyu=17&bb_expt_fashu=17&bb_expt_kangfa=17&act=recommd_by_role&count=30&search_type=overall_search_role&view_loc=overall_search&page="+str(nowPage)
-            nowRequest = scrapy.Request(reqUrl, self.parse) #挨个去走scrapy Request的请求
+            nowRequest = scrapy.Request(reqUrl, self.parse, cookies=cookies) #挨个去走scrapy Request的请求
             nowRequest.meta["url"] = reqUrl
             nowRequest.meta["page"] = nowPage
             nowRequest.meta["again"] = 0
@@ -31,11 +44,28 @@ class Cbg163Spider(scrapy.Spider):
         else:
             self.fileHandle.writelines("重新开始解析第" + str(response.meta["page"]) + "页数据\r\n")  # 开始解析哪一页的数据，记录到我自己的日志里面去
             self.fileHandle.flush()
-        content = response.body_as_unicode()#拿到网页返回的内容
+        content = response.text#拿到网页返回的内容
+        print(f"响应内容长度: {len(content)}")
+        print(f"响应内容前200字符: {content[:200]}")
+        
         con = re.findall(r'{.*}', content)#正则匹配到{xxxxxx}中的内容，其余一概不要
-        contentDict = json.loads(con[0])#将json字符串转换成dict数据
-        allAccount = contentDict.get("equips", False)  # 拿到本页的所有账号数据
-        if allAccount and len(allAccount) > 0:#如果有equips节点，并且不为空，那么记录开始解析数据
+        print(f"正则匹配结果数量: {len(con)}")
+        
+        if con:
+            contentDict = json.loads(con[0])#将json字符串转换成dict数据
+            # print(f"JSON解析成功，包含键: {list(contentDict.keys())}")
+            # print( "contentDict:----------", contentDict)
+            # 检查是否有错误信息
+            if 'msg' in contentDict:
+                print(f"错误信息: {contentDict['msg']}")
+            if 'status_code' in contentDict:
+                print(f"状态码: {contentDict['status_code']}")
+            
+            # 尝试新的数据结构
+            allAccount = contentDict.get("equip_list", False)  # 新的数据结构使用equip_list
+            
+            if allAccount and len(allAccount) > 0:#如果有账号数据，并且不为空，那么记录开始解析数据
+                print(f"开始解析第{response.meta['page']}页数据，共{len(allAccount)}个账号")
             for everyAccount in allAccount:#循环每一个账号
                 accountItem = mhCbgAccountItem()#每一个账户都有一个item
                 accountItem["basicPrice"] = 3500  # 这儿存放我们的估算价格，因为这个价格是109的8修满价格，所以直接3500起步

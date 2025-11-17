@@ -24,12 +24,12 @@ USER_AGENT = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_13_6) AppleWebKit/537.36
 ROBOTSTXT_OBEY = False
 
 # Configure maximum concurrent requests performed by Scrapy (default: 16)
-CONCURRENT_REQUESTS = 100
+CONCURRENT_REQUESTS = 1  # 降低并发数，避免被封
 
 # Configure a delay for requests for the same website (default: 0)
 # See https://doc.scrapy.org/en/latest/topics/settings.html#download-delay
 # See also autothrottle settings and docs
-#DOWNLOAD_DELAY = 3
+DOWNLOAD_DELAY = 3  # 添加3秒延迟，避免被封
 # The download delay setting will honor only one of:
 #CONCURRENT_REQUESTS_PER_DOMAIN = 16
 #CONCURRENT_REQUESTS_PER_IP = 16
@@ -57,7 +57,7 @@ CONCURRENT_REQUESTS = 100
 DOWNLOADER_MIDDLEWARES = {
    # 'mhcbg.middlewares.MhcbgDownloaderMiddleware': 543,
 
-    'mhcbg.middlewares.cbgDownloaderMiddleware':543,
+    # 'mhcbg.middlewares.cbgDownloaderMiddleware':543,  # 暂时禁用代理IP中间件进行测试
 
     'mhcbg.middlewares.allProcessExceptionMiddleware':1000
 }
@@ -71,11 +71,10 @@ DOWNLOADER_MIDDLEWARES = {
 # Configure item pipelines
 # See https://doc.scrapy.org/en/latest/topics/item-pipeline.html
 ITEM_PIPELINES = {
-   'mhcbg.pipelines.mhcbgImgDownloadPipeline': 300,
+   # 'mhcbg.pipelines.mhcbgImgDownloadPipeline': 300,
+   'mhcbg.pipelines.mhcbgDatabasePipeline': 400,  # 数据库存储Pipeline，优先级400
 
     # 'scrapy.pipelines.images.ImagesPipeline': 300,
-
-
 }
 
 # Enable and configure the AutoThrottle extension (disabled by default)
